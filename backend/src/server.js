@@ -4,13 +4,17 @@ import cors from '@fastify/cors';
 import { pool } from './db/pool.js';
 import { redis } from './db/redis.js';
 
-
+import { authRoutes } from './routes/auth.js';
+import { matchRoutes } from './routes/matches.js';
 
 const fastify = Fastify({
   logger: true,
 });
 
 await fastify.register(cors, { origin: true });
+
+await fastify.register(authRoutes);
+await fastify.register(matchRoutes);
 
 fastify.get('/api/health', async (request, reply) => {
     const dbRes = await pool.query('SELECT 1 AS ok');

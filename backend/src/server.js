@@ -1,6 +1,10 @@
 import 'dotenv/config';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import { pool } from './db/pool.js';
+import { redis } from './db/redis.js';
+
+
 
 const fastify = Fastify({
   logger: true,
@@ -9,7 +13,13 @@ const fastify = Fastify({
 await fastify.register(cors, { origin: true });
 
 fastify.get('/api/health', async (request, reply) => {
-    return { status: 'ok' };
+    const dbRes = await pool.query('SELECT 1 AS ok');
+    const redisRes = await redis.ping();
+    return { 
+        status: 'ok',
+        db: dbRes.rows[0].ok === 1,
+        redis: redisRes === 'PONG',
+     };
 });
 
 const PORT = process.env.PORT || 4000;

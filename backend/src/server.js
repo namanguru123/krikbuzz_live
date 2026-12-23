@@ -9,11 +9,16 @@ import { matchRoutes } from './routes/matches.js';
 
 import { startDemoSimulator } from './simulator/ballSimulator.js';
 
+import websocket from '@fastify/websocket';
+import { wsRoutes } from './ws/hub.js';
+
 const fastify = Fastify({
   logger: true,
 });
 
 await fastify.register(cors, { origin: true });
+await fastify.register(websocket);
+await fastify.register(wsRoutes);
 
 await fastify.register(authRoutes);
 await fastify.register(matchRoutes);

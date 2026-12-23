@@ -1,4 +1,6 @@
 import { pool } from '../db/pool.js';
+import { requireAdmin } from './auth.js';
+import { generateNextBall } from '../simulator/ballSimulator.js';
 
 export async function matchRoutes(fastify) {
   fastify.get('/api/matches', async () => {
@@ -25,5 +27,10 @@ export async function matchRoutes(fastify) {
     );
 
     return { balls: res.rows };
+  });
+
+  fastify.post('/api/matches/:id/simulate', { preHandler: [requireAdmin] }, async (req) => {
+    const ball = await generateNextBall(req.params.id);
+    return { ball };
   });
 }

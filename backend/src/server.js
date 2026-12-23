@@ -7,6 +7,8 @@ import { redis } from './db/redis.js';
 import { authRoutes } from './routes/auth.js';
 import { matchRoutes } from './routes/matches.js';
 
+import { startDemoSimulator } from './simulator/ballSimulator.js';
+
 const fastify = Fastify({
   logger: true,
 });
@@ -30,6 +32,9 @@ const PORT = process.env.PORT || 4000;
 
 try {
     fastify.listen({ port: PORT, host: '0.0.0.0' });
+    if (process.env.ENABLE_DEMO_SIMULATOR === 'true') {
+        startDemoSimulator(3000);
+    }
 } catch (error) {
     fastify.log.error(error);
     process.exit(1);

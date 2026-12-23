@@ -1,6 +1,8 @@
 import { pool } from '../db/pool.js';
 import { redis } from '../db/redis.js';
 
+import { generateBallCommentary } from '../routes/ask.js';
+
 const outcomes = [
   { runs: 0, isWicket: false, eventType: 'dot' },
   { runs: 1, isWicket: false, eventType: 'run' },
@@ -127,6 +129,8 @@ export async function generateNextBall(matchId = 'demo') {
 
   const ball = insertRes.rows[0];
   await redis.publish(`match:${matchId}`, JSON.stringify({ type: 'ball', ...ball }));
+
+  generateBallCommentary(ball).catch((err) => console.error('commentary error:', err.message));
 
   if (isLegal(ball.event_type) && ball.ball_num === 5) {
     await settleOver(matchId, ball.innings, ball.over_num);

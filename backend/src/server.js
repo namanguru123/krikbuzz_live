@@ -13,6 +13,8 @@ import websocket from '@fastify/websocket';
 import { wsRoutes } from './ws/hub.js';
 
 import { predictionRoutes } from './routes/predictions.js';
+import { chatRoutes } from './routes/chat.js';
+import { askRoutes } from './routes/ask.js';
 
 const fastify = Fastify({
   logger: true,
@@ -26,6 +28,8 @@ await fastify.register(authRoutes);
 await fastify.register(matchRoutes);
 
 await fastify.register(predictionRoutes);
+await fastify.register(chatRoutes);
+await fastify.register(askRoutes);
 
 fastify.get('/api/health', async (request, reply) => {
     const dbRes = await pool.query('SELECT 1 AS ok');

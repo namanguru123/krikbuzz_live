@@ -12,6 +12,8 @@ import { startDemoSimulator } from './simulator/ballSimulator.js';
 import websocket from '@fastify/websocket';
 import { wsRoutes } from './ws/hub.js';
 
+import { predictionRoutes } from './routes/predictions.js';
+
 const fastify = Fastify({
   logger: true,
 });
@@ -22,6 +24,8 @@ await fastify.register(wsRoutes);
 
 await fastify.register(authRoutes);
 await fastify.register(matchRoutes);
+
+await fastify.register(predictionRoutes);
 
 fastify.get('/api/health', async (request, reply) => {
     const dbRes = await pool.query('SELECT 1 AS ok');

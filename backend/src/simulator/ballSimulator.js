@@ -29,6 +29,58 @@ function isLegal(eventType) {
   return eventType !== 'wide' && eventType !== 'noball';
 }
 
+function getBucket(runs) {
+  if (runs <= 5) return '0-5';
+  if (runs <= 10) return '6-10';
+  return '11+';
+}
+
+function scoreBucket(predicted, actual) {
+  const order = ['0-5', '6-10', '11+'];
+  const diff = Math.abs(order.indexOf(predicted) - order.indexOf(actual));
+  if (diff === 0) return 10;
+  if (diff === 1) return 3;
+  return 0;
+}
+
+async function settleOver(matchId, innings, overNum) {
+  const runsRes = await pool.query(
+    `SELECT COALESCE(SUM(runs), 0)::int AS total
+     FROM balls
+     WHERE match_id = $1 AND innings = $2 AND over_num = $3`,
+    [matchId, innings, overNum]
+  );
+  const actualBucket = getBucket(runsRes.rows[0].total);
+
+  const predsRes = await pool.query(
+    `SELECT id, bucket
+     FROM predictions
+     WHERE match_id = $1 AND innings = $2 AND over_num = $3`,
+    [matchId, innings, overNum]
+  );
+
+  for (const row of predsRes.rows) {
+    const pts = scoreBucket(row.bucket, actualBucket);
+    await pool.query('UPDATE predictions SET points = $1 WHERE id = $2', [pts, row.id]);
+  }
+
+  const lbRes = await pool.query(
+    `SELECT u.id, u.username AS name, COALESCE(SUM(p.points), 0)::int AS points
+     FROM predictions p
+     JOIN users u ON u.id = p.user_id
+     WHERE p.match_id = $1
+     GROUP BY u.id, u.username
+     ORDER BY points DESC, u.username ASC
+     LIMIT 50`,
+    [matchId]
+  );
+
+  await redis.publish(
+    `match:${matchId}`,
+    JSON.stringify({ type: 'leaderboard', leaderboard: lbRes.rows })
+  );
+}
+
 export async function generateNextBall(matchId = 'demo') {
   const lastRes = await pool.query(
     `SELECT seq, innings, over_num, ball_num, event_type
@@ -75,6 +127,11 @@ export async function generateNextBall(matchId = 'demo') {
 
   const ball = insertRes.rows[0];
   await redis.publish(`match:${matchId}`, JSON.stringify({ type: 'ball', ...ball }));
+
+  if (isLegal(ball.event_type) && ball.ball_num === 5) {
+    await settleOver(matchId, ball.innings, ball.over_num);
+  }
+  
   return ball;
 }
 
